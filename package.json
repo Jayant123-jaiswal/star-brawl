@@ -1,0 +1,17 @@
+{
+  "name": "star-brawl",
+  "version": "1.0.0",
+  "description": "Mini Militia-style online space combat arena with QR knockout tournaments",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  }
+}

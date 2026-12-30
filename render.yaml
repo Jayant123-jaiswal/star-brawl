@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: star-brawl
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/info
+    autoDeploy: true

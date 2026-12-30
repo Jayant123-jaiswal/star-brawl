@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#050814">
+  <title>Star Brawl — Online Space Arena &amp; Tournament</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Full-screen Live Space Canvas (menu demo + gameplay) -->
+  <canvas id="c"></canvas>
+  <div id="vignette"></div>
+
+  <!-- Subtle non-blocking toast stack -->
+  <div id="toasts" aria-live="polite"></div>
+
+  <!-- Rotate tip ONLY shown optionally on portrait phones during active match -->
+  <div id="rotTip" hidden>
+    <span>↻ Rotate sideways for wider arena view</span>
+    <button id="dismissRot" type="button">OK</button>
+  </div>
+
+  <!-- ═══ TOP GLOBAL BAR (visible on menus) ═══ -->
+  <header id="topBar">
+    <div class="brand-mini">
+      <span class="pulse-dot" id="connDot"></span>
+      <span id="onlineStats">Connecting…</span>
+    </div>
+    <div class="top-actions">
+      <button id="quickMute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      <button id="openSettings" class="icon-btn" type="button" title="Settings" aria-label="Settings">⚙</button>
+      <button id="openFullscreen" class="icon-btn" type="button" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <!-- ═══ MAIN MENU (Mini Militia Hangar + Mode Stack) ═══ -->
+  <section id="menu" class="screen">
+    <div class="hero-backdrop" aria-hidden="true"></div>
+    <div class="menu-shell">
+      <div class="menu-title-wrap">
+        <div class="badge-row">
+          <span class="chip chip-live">● LIVE MULTIPLAYER</span>
+          <span class="chip">TWIN-STICK 3D ARENA</span>
+          <span class="chip">QR TOURNAMENTS</span>
+        </div>
+        <h1 class="game-logo">
+          <span class="logo-star">STAR</span>
+          <span class="logo-brawl">BRAWL</span>
+        </h1>
+        <p class="tagline">Fast-paced space dogfights — connect online, scan to join tournaments, fight on laptop or phone.</p>
+      </div>
+
+      <div class="menu-grid">
+        <!-- Hangar / Pilot Customizer Card -->
+        <div class="glass-card hangar-card">
+          <div class="card-head">
+            <span>PILOT HANGAR</span>
+            <span class="hull-tag" id="hullTag">INTERCEPTOR</span>
+          </div>
+          <div class="hangar-preview">
+            <canvas id="previewCanvas" width="320" height="170"></canvas>
+            <div class="preview-ring"></div>
+          </div>
+          <label class="field-label" for="name">CALLSIGN (MAX 2 CHARS)</label>
+          <input id="name" class="sci-input tag-input" maxlength="2" placeholder="AB" autocomplete="nickname" autocapitalize="characters">
+
+          <div class="custom-row">
+            <div>
+              <span class="field-label">STARFIGHTER</span>
+              <div class="hull-pills" id="hullPicker">
+                <button type="button" data-hull="interceptor" class="pill active">Interceptor</button>
+                <button type="button" data-hull="striker" class="pill">Striker</button>
+                <button type="button" data-hull="vanguard" class="pill">Vanguard</button>
+              </div>
+            </div>
+          </div>
+          <span class="field-label">HULL ACCENT</span>
+          <div class="color-swatches" id="colorPicker"></div>
+        </div>
+
+        <!-- Mode Action Cards -->
+        <div class="mode-stack">
+          <button id="playOnline" class="mode-btn mode-primary" type="button">
+            <img class="mode-thumb" src="assets/mode-online.jpg" alt="" onerror="this.style.display='none'">
+            <div class="mode-copy">
+              <span class="mode-kicker">LIVE FREE-FOR-ALL · UP TO 6</span>
+              <strong>PLAY ONLINE</strong>
+              <small>Drop straight into active space combat</small>
+            </div>
+            <span class="mode-arrow">➜</span>
+          </button>
+
+          <button id="tourBtn" class="mode-btn mode-gold" type="button">
+            <img class="mode-thumb" src="assets/mode-tournament.jpg" alt="" onerror="this.style.display='none'">
+            <div class="mode-copy">
+              <span class="mode-kicker">2–20 PILOTS · QR &amp; CODE</span>
+              <strong>TOURNAMENT</strong>
+              <small>Host a knockout lobby or scan QR to join</small>
+            </div>
+            <span class="mode-arrow">➜</span>
+          </button>
+
+          <button id="playPractice" class="mode-btn mode-sub" type="button">
+            <img class="mode-thumb" src="assets/mode-practice.jpg" alt="" onerror="this.style.display='none'">
+            <div class="mode-copy">
+              <span class="mode-kicker">SOLO TRAINING · 3 AI ACES</span>
+              <strong>PRACTICE VS BOTS</strong>
+              <small>Test weapons, boost &amp; aim offline</small>
+            </div>
+            <span class="mode-arrow">➜</span>
+          </button>
+
+          <!-- Arena selector row -->
+          <div class="arena-bar">
+            <span class="field-label">ARENA</span>
+            <select id="arenaSelect" class="sci-select">
+              <option value="random">Random Arena</option>
+              <option value="nebula">Nebula Drift</option>
+              <option value="belt">Asteroid Belt</option>
+              <option value="reactor">Reactor Ring</option>
+            </select>
+          </div>
+
+          <p id="err" class="err-msg"></p>
+        </div>
+      </div>
+
+      <div class="controls-strip">
+        <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Fly</span>
+        <span><kbd>Mouse</kbd> Aim · <kbd>Click</kbd> / <kbd>Space</kbd> Fire</span>
+        <span><kbd>Shift</kbd> / <kbd>Right-Click</kbd> Nitro Dash</span>
+        <span>📱 Dual-Stick Touch Ready</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ TOURNAMENT MENU (Host / Join with Code or QR link) ═══ -->
+  <section id="tmenu" class="screen" hidden>
+    <div class="panel-wrap">
+      <div class="panel-header">
+        <button class="btn-ghost quit-btn" type="button">← Back</button>
+        <h2>TOURNAMENT HUB</h2>
+        <span class="chip chip-gold">KNOCKOUT</span>
+      </div>
+
+      <!-- Direct QR Invite Banner (visible when ?room=CODE is present) -->
+      <div id="inviteBanner" class="glass-card invite-banner" hidden>
+        <div class="invite-icon">📲</div>
+        <div>
+          <span class="mode-kicker">QR INVITE DETECTED</span>
+          <h3>Ready to join lobby <strong id="inviteCodeText">----</strong>?</h3>
+          <p>Confirm your pilot name below and tap Join Lobby to play together online!</p>
+        </div>
+      </div>
+
+      <div class="tour-grid">
+        <!-- Join Lobby -->
+        <div class="glass-card tour-card">
+          <div class="card-head">
+            <span>JOIN A LOBBY</span>
+            <span class="chip">CODE / QR</span>
+          </div>
+          <label class="field-label" for="joinName">YOUR CALLSIGN (MAX 2 CHARS)</label>
+          <input id="joinName" class="sci-input tag-input" maxlength="2" placeholder="AB" autocapitalize="characters">
+          <label class="field-label" for="code">4-CHARACTER LOBBY CODE</label>
+          <input id="code" class="sci-input code-input" maxlength="4" placeholder="AB12" autocomplete="off" autocapitalize="characters">
+          <button id="join" class="btn-cta btn-cyan" type="button">JOIN LOBBY</button>
+          <p class="helper-text">On your phone, scan the host's QR code or enter the 4-letter code shown on their screen.</p>
+        </div>
+
+        <!-- Host Lobby -->
+        <div class="glass-card tour-card">
+          <div class="card-head">
+            <span>HOST TOURNAMENT</span>
+            <span class="chip chip-gold">GET QR + CODE</span>
+          </div>
+          <div class="form-row">
+            <div>
+              <label class="field-label" for="max">TOTAL PILOTS</label>
+              <input id="max" class="sci-input" type="number" min="2" max="20" value="8">
+            </div>
+            <div>
+              <label class="field-label" for="tourArena">ARENA MAP</label>
+              <select id="tourArena" class="sci-select">
+                <option value="random">Random</option>
+                <option value="nebula">Nebula Drift</option>
+                <option value="belt">Asteroid Belt</option>
+                <option value="reactor">Reactor Ring</option>
+              </select>
+            </div>
+          </div>
+          <label class="toggle-row">
+            <input id="iplay" type="checkbox" checked>
+            <span>Include me as a pilot (uncheck to spectate/host)</span>
+          </label>
+          <button id="create" class="btn-cta btn-gold" type="button">HOST LOBBY (QR CODE)</button>
+          <p class="helper-text">Empty slots are automatically filled with smart AI bots. Odd counts receive an automatic BYE.</p>
+        </div>
+      </div>
+
+      <p id="err2" class="err-msg"></p>
+    </div>
+  </section>
+
+  <!-- ═══ TOURNAMENT LOBBY (QR Code + Live Players + Quick Chat) ═══ -->
+  <section id="lobby" class="screen" hidden>
+    <div class="panel-wrap lobby-wrap">
+      <div class="panel-header">
+        <button class="btn-ghost quit-btn" type="button">✕ Leave</button>
+        <div>
+          <span class="mode-kicker">TOURNAMENT LOBBY</span>
+          <h2 id="lcode" class="lobby-code-big">CODE: ----</h2>
+        </div>
+        <button id="copyCodeBtn" class="btn-ghost" type="button">📋 Copy Code</button>
+      </div>
+
+      <div class="lobby-grid">
+        <!-- Left: QR Scan Card -->
+        <div class="glass-card qr-card">
+          <div class="card-head">
+            <span>SCAN TO JOIN</span>
+            <span class="chip chip-live">● OPEN</span>
+          </div>
+          <div class="qr-frame">
+            <img id="qrImg" alt="Scan QR to join tournament" hidden>
+            <div id="qrCanvas"></div>
+          </div>
+          <div id="lanSelectorWrap" hidden>
+            <label class="field-label" for="lanSelect">NETWORK / WI-FI URL</label>
+            <select id="lanSelect" class="sci-select"></select>
+          </div>
+          <p id="link" class="join-link"></p>
+          <button id="copyLinkBtn" class="btn-ghost btn-block" type="button">🔗 Copy Invite Link</button>
+          <small class="helper-text" id="lanHint">Players on the same Wi-Fi (or deployed site) scan this QR to join instantly.</small>
+        </div>
+
+        <!-- Right: Players + Controls + Quick Chat -->
+        <div class="glass-card roster-card">
+          <div class="card-head">
+            <span>PILOTS</span>
+            <span id="count" class="chip">0 / 8</span>
+          </div>
+          <div id="list" class="player-list"></div>
+
+          <div class="chat-box">
+            <div id="chatLog" class="chat-log"></div>
+            <div class="emote-row">
+              <button type="button" class="emote-btn" data-msg="GLHF! 🚀">GLHF 🚀</button>
+              <button type="button" class="emote-btn" data-msg="Ready! ⚡">Ready ⚡</button>
+              <button type="button" class="emote-btn" data-msg="Let's go! 🔥">Let's go 🔥</button>
+              <button type="button" class="emote-btn" data-msg="GG!">GG</button>
+            </div>
+            <form id="chatForm" class="chat-form">
+              <input id="chatInput" class="sci-input" maxlength="60" placeholder="Quick message to lobby…">
+              <button type="submit" class="btn-ghost">Send</button>
+            </form>
+          </div>
+
+          <div class="lobby-actions">
+            <button id="toggleHostPlay" class="btn-ghost" type="button" hidden>Switch to Spectate</button>
+            <button id="start" class="btn-cta btn-gold" type="button" hidden>🚀 START TOURNAMENT</button>
+            <span id="waitHost" class="helper-text" hidden>Waiting for host to launch the tournament…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ ACTIVE GAME HUD (Mini Militia Inspired!) ═══ -->
+  <div id="game" hidden>
+    <!-- Top Left: Pilot Vitals (HP, Shield, Nitro Boost) -->
+    <div class="hud-tl" id="hudVitals">
+      <div class="vital-row">
+        <span class="vital-label">HP</span>
+        <div class="bar-track"><div id="hpFill" class="bar-fill hp-fill"></div></div>
+        <span id="hpText" class="vital-num">100</span>
+      </div>
+      <div class="vital-row" id="shieldRow">
+        <span class="vital-label">SH</span>
+        <div class="bar-track"><div id="shieldFill" class="bar-fill sh-fill"></div></div>
+        <span id="shieldText" class="vital-num">0</span>
+      </div>
+      <div class="vital-row">
+        <span class="vital-label">BOOST</span>
+        <div class="bar-track"><div id="dashFill" class="bar-fill boost-fill"></div></div>
+        <span id="dashText" class="vital-num">RDY</span>
+      </div>
+      <div id="speedBadge" class="buff-pill" hidden>⚡ OVERDRIVE</div>
+    </div>
+
+    <!-- Top Center: Timer, Mode/Round, Arena -->
+    <div class="hud-tc">
+      <div class="timer-pill">
+        <span id="hudArena" class="hud-arena-tag">NEBULA DRIFT</span>
+        <strong id="hudTime">90</strong>
+        <span id="hudSub" class="hud-sub-tag">FFA</span>
+      </div>
+      <div id="countdownBanner" class="countdown-banner" hidden>3</div>
+      <div id="streakBanner" class="streak-banner" hidden></div>
+    </div>
+
+    <!-- Top Right: Weapon Slot, Score/Ping, Actions -->
+    <div class="hud-tr">
+      <div class="hud-tr-top">
+        <div class="weapon-chip" id="weaponChip">
+          <span id="wepIcon" class="wep-icon">●</span>
+          <div>
+            <strong id="wepName">LASER</strong>
+            <small id="wepAmmo">∞</small>
+          </div>
+        </div>
+        <span class="ping-pill" id="pingPill">-- ms</span>
+        <button id="hudSound" class="hud-icon-btn" type="button" title="Mute">🔊</button>
+        <button id="hudSettings" class="hud-icon-btn" type="button" title="Settings">⚙</button>
+        <button id="exit" class="hud-icon-btn hud-exit" type="button" title="Exit Match">✕</button>
+      </div>
+      <div id="board" class="hud-board"></div>
+      <div id="killFeed" class="kill-feed"></div>
+    </div>
+
+    <!-- Spectator / Bye Bar -->
+    <div id="watchBar" class="watch-bar" hidden>
+      <button id="watchPrev" class="btn-ghost" type="button">◀ Prev</button>
+      <span id="watchLabel">SPECTATING</span>
+      <button id="watchNext" class="btn-ghost" type="button">Next ▶</button>
+    </div>
+
+    <!-- Mini Militia Circular Radar (drawn by game.js) -->
+    <canvas id="radar" width="126" height="126"></canvas>
+
+    <!-- Touch Twin-Stick Controls (Phone / Tablet or Force Show in Settings) -->
+    <div id="touchUI">
+      <div id="moveStick" class="touch-stick move-stick" aria-label="Move Joystick">
+        <span class="stick-ring"></span>
+        <span class="stick-hint">MOVE</span>
+        <i class="stick-knob"></i>
+      </div>
+      <button id="dashBtn" class="touch-action dash-btn" type="button" aria-label="Nitro Boost">
+        <span>⚡</span>
+        <small>BOOST</small>
+      </button>
+      <div id="aimStick" class="touch-stick aim-stick" aria-label="Aim and Attack Joystick">
+        <span class="stick-ring aim-ring"></span>
+        <span class="stick-hint">AIM / ATTACK</span>
+        <i class="stick-knob aim-knob"></i>
+      </div>
+      <button id="fireBtn" class="touch-action fire-btn" type="button" aria-label="Attack">ATTACK</button>
+    </div>
+  </div>
+
+  <!-- ═══ END OF MATCH / TOURNAMENT CARD ═══ -->
+  <div id="card" class="overlay-modal" hidden>
+    <div class="glass-card end-card">
+      <span id="endKicker" class="mode-kicker">MATCH OVER</span>
+      <h2 id="title">Winner!</h2>
+      <div id="scores" class="scores-list"></div>
+      <p id="nextRoundInfo" class="helper-text" hidden></p>
+      <div class="end-actions">
+        <button id="again" class="btn-cta btn-gold" type="button">PLAY AGAIN</button>
+        <button id="endExit" class="btn-ghost" type="button">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SETTINGS MODAL ═══ -->
+  <div id="settingsModal" class="overlay-modal" hidden>
+    <div class="glass-card settings-card">
+      <div class="card-head">
+        <span>⚙ SETTINGS</span>
+        <button id="closeSettings" class="hud-icon-btn" type="button">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <div class="set-group">
+          <h4>AUDIO</h4>
+          <label class="toggle-row">
+            <input id="setMute" type="checkbox">
+            <span>Mute All Audio</span>
+          </label>
+          <label class="slider-row">
+            <span>Music Volume</span>
+            <input id="setMusic" type="range" min="0" max="100" value="45">
+            <strong id="musicVal">45%</strong>
+          </label>
+          <label class="slider-row">
+            <span>SFX Volume</span>
+            <input id="setSfx" type="range" min="0" max="100" value="75">
+            <strong id="sfxVal">75%</strong>
+          </label>
+        </div>
+
+        <div class="set-group">
+          <h4>CONTROLS &amp; SENSITIVITY</h4>
+          <label class="select-row">
+            <span>Laptop Aim Mode</span>
+            <select id="setAimMode" class="sci-select">
+              <option value="mouse">Mouse Aim (Mini Militia)</option>
+              <option value="move">Auto (Movement Dir)</option>
+            </select>
+          </label>
+          <label class="slider-row">
+            <span>Aim Sensitivity</span>
+            <input id="setAimSens" type="range" min="40" max="200" step="5" value="100">
+            <strong id="aimSensVal">100%</strong>
+          </label>
+          <label class="slider-row">
+            <span>Moving Sensitivity</span>
+            <input id="setMoveSens" type="range" min="40" max="180" step="5" value="100">
+            <strong id="moveSensVal">100%</strong>
+          </label>
+        </div>
+
+        <div class="set-group">
+          <h4>KEYBOARD BINDINGS</h4>
+          <div class="keybind-grid" id="keybindGrid">
+            <div class="kb-row"><span>Move Up</span><button type="button" class="kb-btn" data-bind="up">W</button></div>
+            <div class="kb-row"><span>Move Down</span><button type="button" class="kb-btn" data-bind="down">S</button></div>
+            <div class="kb-row"><span>Move Left</span><button type="button" class="kb-btn" data-bind="left">A</button></div>
+            <div class="kb-row"><span>Move Right</span><button type="button" class="kb-btn" data-bind="right">D</button></div>
+            <div class="kb-row"><span>Attack / Fire</span><button type="button" class="kb-btn" data-bind="fire">SPACE</button></div>
+            <div class="kb-row"><span>Nitro Boost</span><button type="button" class="kb-btn" data-bind="dash">SHIFT</button></div>
+          </div>
+          <small class="helper-text">Click any button, then press your preferred key (Esc cancels). Arrow keys always work as backup.</small>
+        </div>
+
+        <div class="set-group">
+          <h4>JOYSTICK &amp; TOUCH (PHONE / ANDROID)</h4>
+          <label class="select-row">
+            <span>Touch Joysticks</span>
+            <select id="setTouchMode" class="sci-select">
+              <option value="auto">Auto (Phones / Touch)</option>
+              <option value="on">Always Show</option>
+              <option value="off">Hide</option>
+            </select>
+          </label>
+          <div class="select-row">
+            <span>Joystick Size</span>
+            <div class="hull-pills" id="stickSizePicker">
+              <button type="button" data-size="small" class="pill">Small</button>
+              <button type="button" data-size="medium" class="pill active">Medium</button>
+              <button type="button" data-size="big" class="pill">Big</button>
+            </div>
+          </div>
+          <label class="slider-row">
+            <span>Custom Size</span>
+            <input id="setStickScale" type="range" min="70" max="145" step="5" value="100">
+            <strong id="stickScaleVal">100%</strong>
+          </label>
+          <label class="slider-row">
+            <span>Button Opacity</span>
+            <input id="setStickOpacity" type="range" min="35" max="100" step="5" value="95">
+            <strong id="stickOpacityVal">95%</strong>
+          </label>
+        </div>
+
+        <div class="set-group">
+          <h4>GRAPHICS &amp; HUD</h4>
+          <label class="select-row">
+            <span>Visual Quality</span>
+            <select id="setQuality" class="sci-select">
+              <option value="high">High (Ultra 3D FX)</option>
+              <option value="balanced">Balanced</option>
+              <option value="low">Low (Max Battery/FPS)</option>
+            </select>
+          </label>
+          <label class="toggle-row">
+            <input id="setShake" type="checkbox" checked>
+            <span>Screen Shake &amp; Impact Flash</span>
+          </label>
+          <label class="toggle-row">
+            <input id="setRadar" type="checkbox" checked>
+            <span>Show Circular Radar</span>
+          </label>
+          <label class="toggle-row">
+            <input id="setDmgNum" type="checkbox" checked>
+            <span>Floating Damage Numbers</span>
+          </label>
+          <label class="toggle-row">
+            <input id="setFps" type="checkbox">
+            <span>Show FPS Counter</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="end-actions">
+        <button id="resetSettings" class="btn-ghost" type="button">↺ Reset</button>
+        <button id="setFsBtn" class="btn-ghost" type="button">⛶ Fullscreen</button>
+        <button id="saveCloseSettings" class="btn-cta btn-cyan" type="button">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional FPS pill -->
+  <div id="fpsPill" hidden>60 FPS</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
